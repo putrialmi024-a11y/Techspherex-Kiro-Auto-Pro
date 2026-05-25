@@ -7,11 +7,13 @@ Stealth browser via Camoufox (Firefox) atau Chromium + playwright-extra stealth.
 ## Fitur
 
 - **Register** akun Kiro bulk via Google OAuth di `app.kiro.dev/signin`
+- **Register via Email Worker / Moemail** — alternatif tanpa Gmail, pakai Cloudflare Email Worker atau Moemail
 - **Upgrade to Pro** otomatis: hydrate session → klik Upgrade → fill Stripe checkout → verify Pro
 - VCC pool dengan Luhn validation, per-card use-state, multi-attempt on decline
 - Auth mode `hydrate_or_login` — pakai cookies dulu, fallback ke fresh Google login kalau expired
 - 3DS handling: auto-flip headless → headed, pause for manual, atau fail
 - Anti-bot: camoufox fingerprint patches, humanize mouse, geoip resolve, stealth plugin
+- **Email verification** otomatis via email worker (OTP code + magic link extraction)
 
 ## Requirements
 
@@ -27,15 +29,23 @@ cd kiro-auto
 npm install
 npm run install-browser
 
-# 1. Isi accounts
+# 1. Isi accounts (pilih salah satu metode)
+
+# Metode A: Google OAuth (GSuite)
 cp accounts/gsuite.example.txt accounts/gsuite.txt
 # edit → email:password per line
+
+# Metode B: Email Worker / Moemail
+cp accounts/email-worker.example.json accounts/email-worker.json
+cp accounts/email-worker.example.txt accounts/email-worker.txt
+# edit → konfigurasi provider + daftar email
 
 cp accounts/vcc.example.json accounts/vcc.json
 # edit → isi VCC asli
 
-# 2. Register
-npm run register -- --count 5 -y
+# 2. Register (pilih salah satu)
+npm run register -- --count 5 -y            # via Google OAuth
+npm run register:email -- --count 5 -y      # via Email Worker / Moemail
 
 # 3. Upgrade ke Pro
 npm run upgrade -- --count 5 -y
@@ -46,6 +56,7 @@ npm run upgrade -- --count 5 -y
 | Command | Fungsi |
 |---------|--------|
 | `npm run register` | Bulk register akun Kiro via Google OAuth |
+| `npm run register:email` | Bulk register via Email Worker / Moemail |
 | `npm run upgrade` | Upgrade akun ke Pro via Stripe checkout |
 | `npm run bin` | BIN search / finder / generator (multi-source) |
 | `npm run switch` | Legacy aor* token switcher |
@@ -57,6 +68,17 @@ Tanpa flag → interactive menu. Dengan flag + `-y` → non-interactive.
 
 ```
 --count 5 --concurrency 2 --proxy http://user:pass@host:port
+--engine camoufox|chromium-stealth|chromium-vanilla
+--headed --no-humanize --no-geoip
+```
+
+### Register Email Worker flags
+
+```
+--count 5 --concurrency 1 --proxy http://user:pass@host:port
+--config accounts/email-worker.json
+--accounts accounts/email-worker.txt
+--verification-timeout 90000
 --engine camoufox|chromium-stealth|chromium-vanilla
 --headed --no-humanize --no-geoip
 ```
@@ -77,15 +99,97 @@ Tanpa flag → interactive menu. Dengan flag + `-y` → non-interactive.
 accounts/
 ├── gsuite.txt              # email:password per line (gitignored)
 ├── gsuite.state.json       # per-account register state
+├── email-worker.json       # email worker provider config (gitignored)
+├── email-worker.txt        # email worker accounts (gitignored)
+├── email-worker.state.json # per-account email register state
 ├── vcc.json                # VCC pool (gitignored)
 └── vcc.state.json          # per-VCC use-state
 
 show/
 ├── sessions/               # captured Kiro sessions per account
-├── results.json            # register records
+├── results.json            # register records (Google OAuth)
+├── results-email.json      # register records (Email Worker)
 ├── upgrade-results.json    # upgrade records
 ├── upgrade-state.json      # per-account upgrade state
 └── diagnostics/            # failure dumps (screenshot + HTML + buttons)
+```
+
+## Email Worker / Moemail Setup
+
+Dua provider email yang didukung:
+
+### 1. Cloudflare Email Worker (self-hosted)
+
+Deploy Cloudflare Worker yang menerima email dan expose via REST API:
+
+```json
+{
+  "provider": "cloudflare_worker",
+  "cloudflare_worker": {
+    "apiUrl": "https://email-worker.your-domain.workers.dev",
+    "apiKey": "your-secret-key",
+    "domain": "your-domain.com"
+  }
+}
+```
+
+Worker API yang diperlukan:
+- `POST /api/create?prefix=<prefix>` → buat email baru
+- `GET /api/inbox?address=<email>` → ambil inbox
+- `DELETE /api/inbox?address=<email>` → hapus inbox
+
+### 2. Moemail (disposable email)
+
+Pakai Moemail instance (self-hosted atau cloud):
+
+```json
+{
+  "provider": "moemail",
+  "moemail": {
+    "apiUrl": "https://api.moemail.app",
+    "apiKey": "your-api-key",
+    "domain": "moemail.app"
+  }
+}
+```
+
+### Cara Pakai
+
+```powershell
+# 1. Setup config
+cp accounts/email-worker.example.json accounts/email-worker.json
+# edit sesuai provider
+
+# 2. Isi daftar email
+cp accounts/email-worker.example.txt accounts/email-worker.txt
+# isi email per line: kiro_user1@your-domain.com
+
+# 3. Jalankan registrasi
+npm run register:email
+
+# 4. Non-interactive batch
+npm run register:email -- --count 5 --config accounts/email-worker.json -y
+```
+
+### Penggunaan dengan Google Account
+
+Email worker juga bisa dipakai untuk:
+- **Recovery email** — set email worker sebagai recovery email di Google account
+- **2FA via email** — terima kode verifikasi Google saat login
+- **Forwarding** — forward verifikasi dari Gmail ke email worker
+
+```typescript
+import { getGoogleVerificationFromEmailWorker } from './lib/register-email'
+
+// Ambil kode verifikasi Google dari email worker
+const result = await getGoogleVerificationFromEmailWorker(
+  emailConfig,
+  'recovery@your-worker-domain.com',
+  console.log
+)
+if (result.found && result.code) {
+  console.log('Google verification code:', result.code)
+}
 ```
 
 ## VCC format

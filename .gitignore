@@ -80,9 +80,12 @@ accounts/*.state.json
 accounts/*.json
 !accounts/gsuite.example.txt
 !accounts/vcc.example.json
+!accounts/email-worker.example.txt
+!accounts/email-worker.example.json
 
 # Registration output
 show/results.json
+show/results-email.json
 show/builderid-template.json
 show/switch-state.json
 show/upgrade-results.json

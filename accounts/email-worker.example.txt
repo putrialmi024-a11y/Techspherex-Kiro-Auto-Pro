@@ -1,0 +1,19 @@
+# Email Worker / Moemail accounts for Kiro registration.
+# One account per line.
+#
+# Format options:
+#   email@your-worker-domain.com
+#   email@your-worker-domain.com:optional-password
+#   email@moemail.app
+#
+# Lines starting with # or // are ignored. Blank lines are ignored.
+# Duplicates (same email) are deduped — first occurrence wins.
+#
+# Use-state is tracked in accounts/email-worker.state.json — the runner
+# skips accounts already marked success / failed. Delete the state file to retry.
+#
+# Examples:
+#   kiro_user1@your-worker-domain.com
+#   kiro_user2@your-worker-domain.com:SomePassword123
+#   random123@moemail.app
+
