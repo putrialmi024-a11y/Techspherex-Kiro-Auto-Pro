@@ -9,6 +9,7 @@
   "scripts": {
     "switch": "tsx scripts/switch.ts",
     "register": "tsx scripts/register.ts",
+    "register:email": "tsx scripts/register-email.ts",
     "upgrade": "tsx scripts/upgrade.ts",
     "bin": "tsx scripts/bin.ts",
     "install-browser": "npx playwright install chromium",

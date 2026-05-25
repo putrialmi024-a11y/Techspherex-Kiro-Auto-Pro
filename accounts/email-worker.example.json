@@ -1,0 +1,15 @@
+{
+  "provider": "cloudflare_worker",
+
+  "cloudflare_worker": {
+    "apiUrl": "https://email-worker.your-domain.workers.dev",
+    "apiKey": "your-secret-api-key",
+    "domain": "your-domain.com"
+  },
+
+  "moemail": {
+    "apiUrl": "https://api.moemail.app",
+    "apiKey": "your-moemail-api-key",
+    "domain": "moemail.app"
+  }
+}
